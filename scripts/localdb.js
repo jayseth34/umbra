@@ -1,5 +1,5 @@
 // An in-process Postgres dressed up like Supabase, for tests and local online play.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 export async function openLocalDb() {
@@ -10,7 +10,8 @@ export async function openLocalDb() {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated, service_role;
     create publication supabase_realtime;`);
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261230000000_umbra.sql', import.meta.url), 'utf8'));
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
   const rpc = async (name, args) => {
     const k = Object.keys(args);
     const v = k.map((x) => (args[x] !== null && typeof args[x] === 'object' ? JSON.stringify(args[x]) : args[x]));

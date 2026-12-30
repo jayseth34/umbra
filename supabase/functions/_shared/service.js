@@ -160,6 +160,12 @@ export function makeService({ rpc, now = () => Date.now(), uuid = () => crypto.r
       if (!(await rpc('g_daily_extra', { p_user: user, p_day: today(), p_max: DAILY.maxExtra }))) stop('No more extra attempts today.');
       return dailyInfo(await dailyStatus(user));
     },
+    // Only ever deletes the signed-in player: no id is read from the request.
+    async delete_me(user) {
+      await leave(user);
+      await rpc('g_delete_player', { p_user: user });
+      return { deleted: true };
+    },
     async leaderboard(user, b) {
       return rpc('g_leaderboard', { p_user: user, p_kind: b.kind === 'season' ? 'season' : 'day', p_day: today() });
     },
@@ -168,7 +174,7 @@ export function makeService({ rpc, now = () => Date.now(), uuid = () => crypto.r
   return async function handle(user, body) {
     const name = body?.action;
     if (!Object.hasOwn(actions, name)) stop('Unknown action.');
-    if (name !== 'profile' && !(await rpc('g_profile_get', { p_user: user }))) stop('Choose a name first.');
+    if (!['profile', 'delete_me'].includes(name) && !(await rpc('g_profile_get', { p_user: user }))) stop('Choose a name first.');
     return actions[name](user, body);
   };
 }

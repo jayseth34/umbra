@@ -2,7 +2,9 @@
 import config from './config.js';
 
 export const enabled = !!(config.dev || (config.supabaseUrl && config.supabasePublishableKey));
-let link = null, live = false;
+let link = null, live = false, signOut = null;
+// Where supabase-js keeps the sign-in key by default.
+const sessionKey = config.supabaseUrl && `sb-${new URL(config.supabaseUrl).hostname.split('.')[0]}-auth-token`;
 
 // connect(onFeed): signs in without a password, then calls onFeed on every push.
 export function connect(onFeed) {
@@ -10,6 +12,12 @@ export function connect(onFeed) {
   return link;
 }
 export const isLive = () => live;
+export const hasAccount = () => !!(config.dev ? sessionStorage.devUser : localStorage.getItem(sessionKey));
+// Forgets the sign-in on this device, after the account has been deleted.
+export async function forget() {
+  await signOut?.();
+  link = null; live = false; signOut = null;
+}
 
 async function connectSupabase(onFeed) {
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm');
@@ -23,6 +31,11 @@ async function connectSupabase(onFeed) {
   sb.channel('feed').on('postgres_changes',
     { event: '*', schema: 'public', table: 'player_feed', filter: `user_id=eq.${session.user.id}` },
     (m) => onFeed(m.new.payload)).subscribe((s) => { live = s === 'SUBSCRIBED'; });
+  signOut = async () => {
+    await sb.removeAllChannels();
+    await sb.auth.signOut({ scope: 'local' });
+    localStorage.removeItem(sessionKey);
+  };
   return async (action, body = {}) => {
     const { data, error } = await sb.functions.invoke('game', { body: { action, ...body } });
     if (!error) return data;
@@ -39,6 +52,7 @@ async function connectDev(onFeed) {
   es.onmessage = (e) => onFeed(JSON.parse(e.data));
   es.onopen = () => { live = true; };
   es.onerror = () => { live = false; };
+  signOut = async () => { es.close(); delete sessionStorage.devUser; };
   return async (action, body = {}) => {
     const r = await fetch('/dev/game', { method: 'POST', headers: { 'x-user': id }, body: JSON.stringify({ action, ...body }) });
     const data = await r.json();

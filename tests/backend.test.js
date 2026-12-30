@@ -106,6 +106,24 @@ test('daily: attempts are limited, shared seeds, scores ranked', async () => {
   }
 });
 
+test('deleting erases that player everywhere and nobody else', async () => {
+  const a = await user('Jon'), b = await user('Kim');
+  const { code } = await handle(a, { action: 'create_room' });
+  await handle(b, { action: 'join_room', code });
+  const m = await handle(a, { action: 'start', code });
+  await db.query(`insert into scores values ($1, '2026-12-30', 1, 99999), ($2, '2026-12-30', 1, 5)`, [a, b]);
+  await handle(a, { action: 'daily_extra' });
+  // An id in the request must be ignored.
+  assert.deepEqual(await handle(a, { action: 'delete_me', user: b, p_user: b }), { deleted: true });
+  for (const [t, col] of [['auth.users', 'id'], ['profiles', 'user_id'], ['scores', 'user_id'], ['daily_passes', 'user_id'], ['room_players', 'user_id'], ['player_feed', 'user_id'], ['rooms', 'host'], ['matches', 'owner']])
+    assert.equal((await db.query(`select 1 from ${t} where ${col} = $1`, [a])).rows.length, 0, t);
+  assert.equal((await db.query('select 1 from matches where $1 = any (seats)', [a])).rows.length, 0);
+  assert.equal((await handle(b, { action: 'act', matchId: m.matchId, turn: 0, move: { bid: 0 } })).view.turn, 1, 'the other player can go on');
+  assert.equal((await handle(b, { action: 'lobby', code })).isHost, true);
+  assert.ok(!(await handle(b, { action: 'leaderboard' })).top.some((r) => r.name === 'Jon'));
+  await db.query('delete from scores where user_id = $1', [b]);
+});
+
 test('players can read only their own feed and call no server function', async () => {
   const u = (await db.query('select user_id from player_feed limit 1')).rows[0].user_id;
   await db.exec(`set app.uid = '${u}'; set role authenticated;`);
@@ -113,6 +131,7 @@ test('players can read only their own feed and call no server function', async (
     assert.equal((await db.query('select * from player_feed')).rows.length, 1);
     for (const t of ['matches', 'app_config', 'scores', 'rooms', 'profiles']) await assert.rejects(db.query(`select * from ${t}`), /permission denied/);
     await assert.rejects(db.query(`select g_daily_status('${u}', '2026-12-30')`), /permission denied/);
+    await assert.rejects(db.query(`select g_delete_player('${u}')`), /permission denied/);
     await assert.rejects(db.query(`update player_feed set payload = '{}'`), /permission denied/);
     await db.exec('set role anon');
     await assert.rejects(db.query('select * from player_feed'), /permission denied/);

@@ -66,11 +66,21 @@ function home() {
       <button class="mode" data-do="masks"><b>Masks</b><span>${num(save.shards)} shards to spend</span><i>→</i></button>
       <button class="mode" data-do="rules"><b>How to play</b><span>One minute read</span><i>→</i></button>
     </div>
-    <p class="small dim">Coins and shards are fictional. They can't be bought, sold or cashed out. <a href="privacy.html">Privacy policy</a></p>`, {
+    <p class="small dim">Coins and shards are fictional. They can't be bought, sold or cashed out. <a href="privacy.html">Privacy policy</a></p>
+    ${online.enabled ? '<button class="btn link" data-do="erase">Delete my online data</button>' : ''}`, {
+    erase: guard(eraseMe),
     practice: named(() => startLocal('practice')), daily: named(guard(dailyScreen)), friends: named(guard(friends)),
     board: named(guard(() => board('day'))), masks, rules,
   });
   $('#name').oninput = (e) => { save.name = e.target.value.trim(); store(); };
+}
+async function eraseMe() {
+  if (!online.hasAccount()) return toast('This browser has no online data to delete.');
+  if (!confirm('Delete your online data for good?\n\nThis removes your online account, name, scores and daily attempts. It cannot be undone.\n\nYour name, masks and shards on this device stay.')) return;
+  await (await online.connect(onFeed))('delete_me');
+  await online.forget();
+  call = null; lobby = null;
+  toast('Your online data has been deleted.');
 }
 const named = (fn) => (el) => {
   if ([...save.name].length < 2) { toast('Choose a name first.'); $('#name').focus(); return; }
