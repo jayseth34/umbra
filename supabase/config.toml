@@ -1,0 +1,8 @@
+project_id = "umbra"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+# The function checks each player's login itself (see index.ts).
+[functions.game]
+verify_jwt = false
