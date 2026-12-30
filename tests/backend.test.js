@@ -25,6 +25,11 @@ test('names are cleaned', () => {
   assert.throws(() => cleanName('!'));
 });
 
+test('offensive names are refused, real names are not', () => {
+  for (const bad of ['fuck', 'FuCk You', 'fuuuuck', 'f u c k', 'f_u_c_k', 'x f u c k', 'Fück', 'sh1t', 'xX nigger', 'n1gg3r', 'Adolf Hitler', 'Admin', 'Umbra', 'Ch00tiya chutiya', 'चूतिया', 'fuсk', 'sluts']) assert.throws(() => cleanName(bad), /allowed/, bad);
+  for (const ok of ['Kshitij', 'Shitij', 'Nazia', 'Nazim', 'Scunthorpe', 'Grape Ape', 'Therapist', 'Nigel', 'Nigeria', 'Niger', 'Dickens', 'Mass Hit', 'Hancock', 'Cassandra', 'जय', 'Assam', 'A B C', 'Player 455', 'Peacock', 'Umbrage']) assert.equal(cleanName(ok), ok);
+});
+
 test('a profile is needed first and unknown actions are refused', async () => {
   const u = await user();
   await assert.rejects(handle(u, { action: 'daily' }), /name first/);

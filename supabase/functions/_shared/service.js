@@ -1,6 +1,7 @@
 // Server-side game logic. `rpc(name, args)` runs one of the g_* database
 // functions, which lets the tests run this file against a real Postgres.
 import { act, createMatch, runBots, viewFor, waitingFor, RULES, RuleError } from './engine.js';
+import { nameAllowed } from './names.js';
 
 export const DAILY = { attempts: 3, maxExtra: 2, players: 5 };
 const BOTS = ['Orrin Vale', 'Sister Quill', 'The Tallow Man', 'Nix', 'Madame Oxide'];
@@ -12,7 +13,8 @@ const stop = (m) => { throw new RuleError(m); };
 export function cleanName(raw) {
   const n = String(raw ?? '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim();
   const cut = [...n].slice(0, 16).join('').trim();
-  return [...cut].length >= 2 ? cut : stop('Choose a name with 2 to 16 letters or numbers.');
+  if ([...cut].length < 2) stop('Choose a name with 2 to 16 letters or numbers.');
+  return nameAllowed(cut) ? cut : stop('That name isn\'t allowed. Choose a different one.');
 }
 
 export function makeService({ rpc, now = () => Date.now(), uuid = () => crypto.randomUUID() }) {

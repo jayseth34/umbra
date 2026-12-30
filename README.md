@@ -17,6 +17,7 @@ Run `npm install` once before `dev:online` or `test`.
 
 - `docs/`: the website. This folder is all that GitHub Pages or Cloudflare Pages needs.
 - `docs/js/engine.js`: every game rule and number. Change balance here.
+- `docs/privacy.html`: the privacy policy. Update it before adding real ads.
 - `docs/js/ads.js`: the one place ads are shown. It is a placeholder now.
 - `supabase/`: database and server code.
 
@@ -46,5 +47,5 @@ The database password is in `.env`, which Git ignores. `config.toml` turns off t
 - Free Supabase projects pause after a week without activity.
 - Players sign in anonymously. Clearing browser data loses the account, and one person can make several.
 - Rewarded web ads can't be verified by a server, so extra attempts are capped at two per day.
-- Player names are cleaned of symbols but not filtered for offensive words.
+- The name filter (`supabase/functions/_shared/names.js`) blocks common offensive words in English and Hindi. Determined people can still get around it.
 - Practice shards and masks are saved in the browser, so a player can edit them. They don't affect matches.

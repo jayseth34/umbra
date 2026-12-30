@@ -66,7 +66,7 @@ function home() {
       <button class="mode" data-do="masks"><b>Masks</b><span>${num(save.shards)} shards to spend</span><i>→</i></button>
       <button class="mode" data-do="rules"><b>How to play</b><span>One minute read</span><i>→</i></button>
     </div>
-    <p class="small dim">Coins and shards are fictional. They can't be bought, sold or cashed out.</p>`, {
+    <p class="small dim">Coins and shards are fictional. They can't be bought, sold or cashed out. <a href="privacy.html">Privacy policy</a></p>`, {
     practice: named(() => startLocal('practice')), daily: named(guard(dailyScreen)), friends: named(guard(friends)),
     board: named(guard(() => board('day'))), masks, rules,
   });
